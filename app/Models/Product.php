@@ -12,6 +12,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'slug', 'description',
         'price', 'stock', 'image', 'is_featured',
+        'meta_title', 'meta_description', 'low_stock_threshold',
     ];
 
     protected function casts(): array
@@ -35,6 +36,31 @@ class Product extends Model
     public function wishlists()
     {
         return $this->hasMany(Wishlist::class);
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function stockHistory()
+    {
+        return $this->hasMany(StockHistory::class)->latest('created_at');
+    }
+
+    public function getAverageRatingAttribute(): float
+    {
+        return round($this->reviews()->approved()->avg('rating') ?? 0, 1);
+    }
+
+    public function getReviewCountAttribute(): int
+    {
+        return $this->reviews()->approved()->count();
+    }
+
+    public function isLowStock(): bool
+    {
+        return $this->stock <= ($this->low_stock_threshold ?? 5);
     }
 
     /**

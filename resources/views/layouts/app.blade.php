@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'MODA — Premium Fashion') </title>
-    <meta name="description" content="@yield('description', 'MODA — Shop premium fashion for Men, Women & Accessories.')">
+    <meta name="description" content="@yield('meta_description', 'MODA — Shop premium fashion for Men, Women & Accessories.')">
+    @yield('meta')
+    <!-- Open Graph -->
+    <meta property="og:title" content="@yield('title', 'MODA — Premium Fashion')">
+    <meta property="og:description" content="@yield('meta_description', 'Shop premium fashion at MODA.')">
+    <meta property="og:type" content="website">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -148,6 +153,7 @@
                 <li class="nav-item"><a class="nav-link" href="{{ route('shop.category', 'women') }}">Women</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('shop.category', 'accessories') }}">Accessories</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('shop') }}">Shop All</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('blog.index') }}">Blog</a></li>
             </ul>
 
             <div class="d-flex align-items-center gap-2">
@@ -167,6 +173,15 @@
                     @endif
                 </a>
 
+                {{-- Wishlist badge --}}
+                <a href="{{ route('wishlist.index') }}" class="nav-icon">
+                    <i class="bi bi-heart"></i>
+                    @php $wishCount = \App\Models\Wishlist::where('user_id', auth()->id())->count(); @endphp
+                    @if($wishCount > 0)
+                    <span class="cart-badge">{{ $wishCount }}</span>
+                    @endif
+                </a>
+
                 {{-- Account Dropdown --}}
                 <div class="dropdown">
                     <a class="nav-icon" href="#" data-bs-toggle="dropdown">
@@ -175,17 +190,17 @@
                     <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm">
                         <li><span class="dropdown-item-text small text-muted">{{ auth()->user()->name }}</span></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="{{ route('profile.index') }}">My Profile</a></li>
-                        <li><a class="dropdown-item" href="{{ route('orders.index') }}">My Orders</a></li>
-                        <li><a class="dropdown-item" href="{{ route('wishlist.index') }}">Wishlist</a></li>
+                        <li><a class="dropdown-item" href="{{ route('dashboard') }}"><i class="bi bi-grid me-2"></i>My Dashboard</a></li>
+                        <li><a class="dropdown-item" href="{{ route('orders.index') }}"><i class="bi bi-bag-check me-2"></i>My Orders</a></li>
+                        <li><a class="dropdown-item" href="{{ route('track.index') }}"><i class="bi bi-geo-alt me-2"></i>Track Order</a></li>
                         @if(auth()->user()->role === 'admin')
-                        <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}">Admin Panel</a></li>
+                        <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Admin Panel</a></li>
                         @endif
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="dropdown-item text-danger">Logout</button>
+                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
                             </form>
                         </li>
                     </ul>
@@ -247,6 +262,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Tawk.to Live Chat -->
+<script type="text/javascript">
+var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+(function(){
+var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+s1.async=true;
+s1.src='https://embed.tawk.to/default/default';
+s1.charset='UTF-8';
+s1.setAttribute('crossorigin','*');
+s0.parentNode.insertBefore(s1,s0);
+})();
+</script>
 <script>
 // Toast auto-hide
 document.querySelectorAll('.toast').forEach(el => {
