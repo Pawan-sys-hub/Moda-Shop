@@ -1,0 +1,47 @@
+@extends('layouts.admin')
+@section('title', 'Add Shipping Method')
+@section('content')
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">Add Shipping Method</h4>
+    <a href="{{ route('admin.shipping.index') }}" class="btn-sm-outline">← Back</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        @if($errors->any())
+        <div class="alert alert-danger rounded-0">{{ $errors->first() }}</div>
+        @endif
+        <form method="POST" action="{{ route('admin.shipping.store') }}">
+            @csrf
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Method Name *</label>
+                    <input type="text" name="name" class="form-control rounded-0" value="{{ old('name') }}" placeholder="e.g. Standard Delivery" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Cost (NPR) *</label>
+                    <input type="number" name="cost" class="form-control rounded-0" value="{{ old('cost', 0) }}" min="0" step="0.01" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Est. Days</label>
+                    <input type="number" name="estimated_days" class="form-control rounded-0" value="{{ old('estimated_days') }}" min="1" placeholder="3">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-bold">Description</label>
+                    <textarea name="description" class="form-control rounded-0" rows="2" placeholder="Delivery details...">{{ old('description') }}</textarea>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="is_active" value="1" id="isActive" {{ old('is_active', true) ? 'checked' : '' }}>
+                        <label class="form-check-label small" for="isActive">Active (visible to customers)</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-dark rounded-0">Save Method</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection

@@ -4,14 +4,18 @@
 @section('content')
 <div class="container py-5">
     <h1 class="section-title mb-5">Checkout</h1>
-    <form method="POST" action="{{ route('checkout.store') }}">
+    <form method="POST" action="{{ route('checkout.store') }}" id="checkoutForm">
         @csrf
+        <input type="hidden" name="coupon_code" id="couponCodeHidden">
         <div class="row g-5">
-            {{-- Shipping Form --}}
+            {{-- Left: Shipping + Shipping Method + Payment --}}
             <div class="col-lg-7">
                 <h2 class="section-title mb-4" style="font-size:1.1rem">Shipping Information</h2>
                 @if($errors->any())
                 <div class="alert alert-danger rounded-0">{{ $errors->first() }}</div>
+                @endif
+                @if(session('error'))
+                <div class="alert alert-danger rounded-0">{{ session('error') }}</div>
                 @endif
                 <div class="mb-3">
                     <label class="form-label">Full Name</label>
@@ -32,6 +36,27 @@
                     <input type="text" name="shipping_address" class="form-control border-dark rounded-0" value="{{ old('shipping_address', auth()->user()->address) }}" placeholder="Street, City, District" required>
                 </div>
 
+                {{-- Shipping Method --}}
+                @if($shippingMethods->count() > 0)
+                <h2 class="section-title mb-3" style="font-size:1.1rem">Delivery Method</h2>
+                <div class="d-flex flex-column gap-2 mb-4">
+                    @foreach($shippingMethods as $method)
+                    <label class="d-flex align-items-center justify-content-between gap-3 p-3 border" style="cursor:pointer">
+                        <div class="d-flex align-items-center gap-3">
+                            <input type="radio" name="shipping_method_id" value="{{ $method->id }}"
+                                {{ old('shipping_method_id') == $method->id || ($loop->first && !old('shipping_method_id')) ? 'checked' : '' }}
+                                onchange="updateShippingCost({{ $method->cost }})">
+                            <div>
+                                <span style="font-family:'Poppins',sans-serif;font-weight:600;font-size:0.9rem">{{ $method->name }}</span>
+                                @if($method->estimated_days)<p class="mb-0 text-muted" style="font-size:0.75rem">Est. {{ $method->estimated_days }} day(s)</p>@endif
+                            </div>
+                        </div>
+                        <span class="fw-bold" style="font-size:0.88rem">NPR {{ number_format($method->cost) }}</span>
+                    </label>
+                    @endforeach
+                </div>
+                @endif
+
                 <h2 class="section-title mb-3" style="font-size:1.1rem">Payment Method</h2>
                 <div class="d-flex flex-column gap-2 mb-4">
                     <label class="d-flex align-items-center gap-3 p-3 border border-dark" style="cursor:pointer" id="esewa-label">
@@ -51,7 +76,7 @@
                 </div>
             </div>
 
-            {{-- Order Summary --}}
+            {{-- Right: Order Summary + Coupon --}}
             <div class="col-lg-5">
                 <div style="background:#f5f5f5;padding:2rem;position:sticky;top:80px">
                     <h2 class="section-title mb-4" style="font-size:1.1rem">Order Summary</h2>
@@ -68,17 +93,37 @@
                         <span class="fw-bold" style="font-size:0.88rem">NPR {{ number_format($linePrice) }}</span>
                     </div>
                     @endforeach
-                    <hr style="border-color:#000">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span style="font-size:0.88rem">Shipping</span>
-                        <span style="font-size:0.88rem">Free</span>
+                    <hr style="border-color:#ccc">
+
+                    {{-- Coupon Field --}}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Promo Code</label>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="couponInput" class="form-control rounded-0 border-dark" placeholder="Enter coupon code">
+                            <button type="button" class="btn btn-dark rounded-0" style="font-size:0.8rem;white-space:nowrap" onclick="applyCoupon()">Apply</button>
+                        </div>
+                        <div id="couponMsg" class="mt-1" style="font-size:0.78rem"></div>
                     </div>
-                    <div class="d-flex justify-content-between mb-4">
+                    <hr style="border-color:#ccc">
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span style="font-size:0.88rem">Subtotal</span>
+                        <span style="font-size:0.88rem">NPR <span id="subtotalDisplay">{{ number_format($total) }}</span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1" id="shippingRow">
+                        <span style="font-size:0.88rem">Shipping</span>
+                        <span style="font-size:0.88rem">NPR <span id="shippingDisplay">{{ $shippingMethods->count() > 0 ? number_format($shippingMethods->first()->cost) : '0' }}</span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1" id="discountRow" style="display:none!important">
+                        <span style="font-size:0.88rem;color:#d00">Discount</span>
+                        <span style="font-size:0.88rem;color:#d00">- NPR <span id="discountDisplay">0</span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-4 pt-2 border-top">
                         <span class="fw-bold" style="font-family:'Poppins',sans-serif">Total</span>
-                        <span class="fw-bold" style="font-family:'Poppins',sans-serif">NPR {{ number_format($total) }}</span>
+                        <span class="fw-bold" style="font-family:'Poppins',sans-serif" id="grandTotal">NPR {{ number_format($total + ($shippingMethods->count() > 0 ? $shippingMethods->first()->cost : 0)) }}</span>
                     </div>
                     <button type="submit" class="btn btn-dark w-100 py-3" id="placeOrderBtn" style="font-size:0.85rem;letter-spacing:.08em">
-                        Place Order — NPR {{ number_format($total) }}
+                        Place Order
                     </button>
                     <p class="text-center mt-3" style="font-size:0.72rem;color:#888">
                         <i class="bi bi-shield-check me-1"></i>Secured with CSRF protection and HMAC-SHA256 signature
@@ -90,6 +135,50 @@
 </div>
 @push('scripts')
 <script>
+let baseSubtotal = {{ $total }};
+let shippingCost = {{ $shippingMethods->count() > 0 ? $shippingMethods->first()->cost : 0 }};
+let discountAmount = 0;
+
+function updateShippingCost(cost) {
+    shippingCost = parseFloat(cost);
+    document.getElementById('shippingDisplay').textContent = shippingCost.toLocaleString();
+    updateGrandTotal();
+}
+
+function updateGrandTotal() {
+    const grand = baseSubtotal + shippingCost - discountAmount;
+    document.getElementById('grandTotal').textContent = 'NPR ' + grand.toLocaleString('en-IN', {minimumFractionDigits: 0});
+}
+
+function applyCoupon() {
+    const code = document.getElementById('couponInput').value.trim();
+    const msg  = document.getElementById('couponMsg');
+    if (!code) { msg.textContent = 'Please enter a coupon code.'; msg.style.color='#d00'; return; }
+
+    fetch('{{ route("coupon.apply") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+        body: JSON.stringify({ code: code, subtotal: baseSubtotal })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            discountAmount = parseFloat(data.discount);
+            document.getElementById('discountDisplay').textContent = discountAmount.toLocaleString();
+            document.getElementById('discountRow').style.display = 'flex';
+            document.getElementById('couponCodeHidden').value = code;
+            msg.textContent = '✓ Coupon applied! -NPR ' + discountAmount.toLocaleString();
+            msg.style.color = '#1a7a4a';
+            updateGrandTotal();
+        } else {
+            msg.textContent = data.message || 'Invalid coupon.';
+            msg.style.color = '#d00';
+            discountAmount = 0;
+        }
+    })
+    .catch(() => { msg.textContent = 'Error applying coupon.'; msg.style.color='#d00'; });
+}
+
 function togglePayment() {
     const isEsewa = document.getElementById('esewaRadio').checked;
     document.getElementById('esewa-label').style.borderColor = isEsewa ? '#000' : '#ccc';

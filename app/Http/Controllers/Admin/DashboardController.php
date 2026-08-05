@@ -32,7 +32,7 @@ class DashboardController extends Controller
         // Top selling products
         $topProducts = DB::table('order_items')
             ->join('products', 'order_items.product_id', '=', 'products.id')
-            ->select('products.name', DB::raw('SUM(order_items.quantity) as total_sold'), DB::raw('SUM(order_items.subtotal) as total_revenue'))
+            ->select('products.name', DB::raw('SUM(order_items.quantity) as total_sold'), DB::raw('SUM(order_items.quantity * order_items.price) as total_revenue'))
             ->groupBy('products.id', 'products.name')
             ->orderByDesc('total_sold')
             ->take(5)

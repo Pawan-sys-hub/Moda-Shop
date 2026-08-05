@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class StockHistory extends Model
 {
+    protected $table = 'stock_history';
+
     public $timestamps = false;
 
     protected $fillable = [

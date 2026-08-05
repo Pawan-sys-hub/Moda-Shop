@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 
@@ -59,7 +61,22 @@ class ProductController extends Controller
             ->take(4)
             ->get();
 
-        return view('shop.show', compact('product', 'related', 'setting'));
+        $reviews = Review::with('user')
+            ->where('product_id', $product->id)
+            ->approved()
+            ->latest()
+            ->paginate(5);
+
+        // Verified purchase check
+        $hasPurchased = false;
+        if (auth()->check()) {
+            $hasPurchased = Order::where('user_id', auth()->id())
+                ->whereIn('order_status', ['delivered', 'processing', 'shipped', 'completed'])
+                ->whereHas('items', fn($q) => $q->where('product_id', $product->id))
+                ->exists();
+        }
+
+        return view('shop.show', compact('product', 'related', 'setting', 'reviews', 'hasPurchased'));
     }
 
     public function search(Request $request)

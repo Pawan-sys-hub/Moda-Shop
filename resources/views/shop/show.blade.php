@@ -93,6 +93,82 @@
         </div>
     </div>
 
+    {{-- Reviews Section --}}
+    <div class="mt-5 pt-4 border-top">
+        <div class="row">
+            <div class="col-md-8">
+                <h2 class="section-title mb-1" style="font-size:1.2rem">Customer Reviews</h2>
+                @if($product->reviews()->approved()->count() > 0)
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <span style="font-size:2.5rem;font-weight:700;font-family:'Poppins',sans-serif">{{ number_format($product->averageRating(), 1) }}</span>
+                    <div>
+                        <div class="text-warning" style="font-size:1.2rem">
+                            @for($i=1;$i<=5;$i++)
+                                @if($i <= round($product->averageRating())) ★ @else ☆ @endif
+                            @endfor
+                        </div>
+                        <div class="text-muted small">{{ $product->reviewCount() }} {{ Str::plural('review', $product->reviewCount()) }}</div>
+                    </div>
+                </div>
+                @endif
+
+                {{-- Approved Reviews List --}}
+                @forelse($reviews as $review)
+                <div class="border-bottom py-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="text-warning mb-1">{{ str_repeat('★',$review->rating) }}{{ str_repeat('☆',5-$review->rating) }}</div>
+                            <p class="mb-1" style="font-size:0.88rem">{{ $review->comment }}</p>
+                            <small class="text-muted">{{ $review->user->name ?? 'Anonymous' }} · {{ $review->created_at->format('M d, Y') }}</small>
+                        </div>
+                    </div>
+                </div>
+                @empty
+                <p class="text-muted" style="font-size:0.88rem">No reviews yet. Be the first!</p>
+                @endforelse
+                <div class="mt-3">{{ $reviews->links() }}</div>
+
+                {{-- Review Form --}}
+                @auth
+                    @if($hasPurchased)
+                    <div class="mt-4 border p-4">
+                        <h5 class="fw-bold mb-3" style="font-family:'Poppins',sans-serif;font-size:0.95rem">Write a Review</h5>
+                        @if(session('review_success'))<div class="alert alert-success rounded-0 py-2 mb-3" style="font-size:0.82rem">{{ session('review_success') }}</div>@endif
+                        @if($errors->any())<div class="alert alert-danger rounded-0 py-2 mb-3" style="font-size:0.82rem">{{ $errors->first() }}</div>@endif
+                        <form method="POST" action="{{ route('reviews.store') }}">
+                            @csrf
+                            <input type="hidden" name="product_id" value="{{ $product->id }}">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Rating</label>
+                                <div class="d-flex gap-2">
+                                    @for($i=1;$i<=5;$i++)
+                                    <label class="d-flex align-items-center gap-1" style="cursor:pointer">
+                                        <input type="radio" name="rating" value="{{ $i }}" {{ old('rating')==$i?'checked':'' }}> {{ $i }}★
+                                    </label>
+                                    @endfor
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Comment (optional)</label>
+                                <textarea name="comment" class="form-control rounded-0" rows="3" placeholder="Share your experience...">{{ old('comment') }}</textarea>
+                            </div>
+                            <button class="btn btn-dark rounded-0" style="font-size:0.82rem;letter-spacing:.05em">Submit Review</button>
+                        </form>
+                    </div>
+                    @else
+                    <div class="mt-4 p-3 border" style="font-size:0.85rem;color:#666">
+                        <i class="bi bi-info-circle me-1"></i> Only verified purchasers can leave a review.
+                    </div>
+                    @endif
+                @else
+                <div class="mt-4 p-3 border" style="font-size:0.85rem;color:#666">
+                    <a href="{{ route('login') }}" class="text-dark fw-bold">Login</a> to leave a review.
+                </div>
+                @endauth
+            </div>
+        </div>
+    </div>
+
     {{-- Related Products --}}
     @if($related->isNotEmpty())
     <div class="mt-5 pt-4 border-top">
