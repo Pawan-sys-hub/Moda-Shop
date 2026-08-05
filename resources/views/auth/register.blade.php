@@ -23,7 +23,8 @@
                 <div class="mb-3">
                     <label class="form-label">Phone <span class="text-muted fw-normal"></span></label>
                     <input type="text" name="phone" class="form-control border-dark rounded-0" value="{{ old('phone') }}" required>
-                </div>
+                
+            </div>
                 <div class="mb-3">
                     <label class="form-label">Password</label>
                     <input type="password" name="password" class="form-control border-dark rounded-0" required minlength="6">
