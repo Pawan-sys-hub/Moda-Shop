@@ -109,6 +109,10 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
     // Products & Categories
+    // AI description generator (admin only, because it's inside this group; max 20/minute)
+    Route::post('/products/generate-description', [Admin\ProductController::class, 'generateDescription'])
+        ->middleware('throttle:20,1')
+        ->name('products.generateDescription');
     Route::resource('products', Admin\ProductController::class);
     Route::resource('categories', Admin\CategoryController::class);
 

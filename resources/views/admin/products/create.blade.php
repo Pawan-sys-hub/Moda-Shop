@@ -40,8 +40,12 @@
                 <input type="number" name="stock" class="form-control border-dark" value="{{ old('stock', 0) }}" min="0" required>
             </div>
             <div class="col-12">
-                <label class="form-label">Description</label>
-                <textarea name="description" class="form-control border-dark" rows="4" placeholder="Product description…">{{ old('description') }}</textarea>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label mb-0" for="description">Description</label>
+                    @include('admin.products._ai-description-button')
+                </div>
+                <textarea name="description" id="description" class="form-control border-dark" rows="4" placeholder="Product description…">{{ old('description') }}</textarea>
+                <small id="aiDescMsg" role="status"></small>
             </div>
             <div class="col-12">
                 <label class="form-label">Product Image</label>
