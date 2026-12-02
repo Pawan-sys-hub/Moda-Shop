@@ -261,6 +261,9 @@
     </div>
 </footer>
 
+{{-- AI shopping assistant (resources/views/components/chatbot.blade.php) --}}
+<x-chatbot />
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- Tawk.to Live Chat -->
 <script type="text/javascript">

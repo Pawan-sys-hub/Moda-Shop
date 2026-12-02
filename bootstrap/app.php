@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            // Also return JSON errors to AJAX calls that ask for JSON (e.g. the chatbot)
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();

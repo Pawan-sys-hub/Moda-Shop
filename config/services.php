@@ -42,5 +42,11 @@ return [
         'status_url'   => env('ESEWA_STATUS_CHECK_URL', 'https://rc.esewa.com.np/api/epay/transaction/status/'),
     ],
 
+    // Google Gemini (AI). The key lives ONLY in .env — never in code or git.
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model'   => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+    ],
+
 ];
 

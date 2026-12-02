@@ -100,14 +100,14 @@
                 <h2 class="section-title mb-1" style="font-size:1.2rem">Customer Reviews</h2>
                 @if($product->reviews()->approved()->count() > 0)
                 <div class="d-flex align-items-center gap-3 mb-4">
-                    <span style="font-size:2.5rem;font-weight:700;font-family:'Poppins',sans-serif">{{ number_format($product->averageRating(), 1) }}</span>
+                    <span style="font-size:2.5rem;font-weight:700;font-family:'Poppins',sans-serif">{{ number_format($product->average_rating, 1) }}</span>
                     <div>
                         <div class="text-warning" style="font-size:1.2rem">
                             @for($i=1;$i<=5;$i++)
-                                @if($i <= round($product->averageRating())) ★ @else ☆ @endif
+                                @if($i <= round($product->average_rating)) ★ @else ☆ @endif
                             @endfor
                         </div>
-                        <div class="text-muted small">{{ $product->reviewCount() }} {{ Str::plural('review', $product->reviewCount()) }}</div>
+                        <div class="text-muted small">{{ $product->review_count }} {{ Str::plural('review', $product->review_count) }}</div>
                     </div>
                 </div>
                 @endif

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\DashboardController;
@@ -30,6 +31,12 @@ Route::get('/shop/{slug}', [ProductController::class, 'category'])->name('shop.c
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
 Route::get('/search', [ProductController::class, 'search'])->name('search');
 Route::get('/search/suggestions', [ProductController::class, 'suggestions'])->name('search.suggestions');
+
+// ─── AI Shopping Assistant ─────────────────────────────────────────────────
+// throttle:10,1 = max 10 messages per minute per visitor (protects our Gemini quota)
+Route::post('/chatbot', [ChatbotController::class, 'chat'])
+    ->middleware('throttle:10,1')
+    ->name('chatbot');
 
 // ─── Public Order Tracking ─────────────────────────────────────────────────
 Route::get('/track', [TrackingController::class, 'index'])->name('track.index');
