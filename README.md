@@ -1,62 +1,146 @@
-<<<<<<< HEAD
-Your local README content here
-=======
-The remote GitHub README content here
->>>>>>> 20e291f... my moda shop website   <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MODA Shop — AI-Powered Fashion E-commerce
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A full-stack fashion store built with **Laravel 13 and MySQL**. Customers browse, search and buy clothing and accessories. An **AI shopping assistant** answers questions using real products from the database. Admins manage the catalogue with help from an **AI description writer**.
 
-## About Laravel
+> Built by **Pawan Pokharel** (BCA) as a portfolio project.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+<!-- Screenshots: add images to docs/screenshots/ and uncomment
+![Home page](docs/screenshots/home.png)
+![AI chat assistant](docs/screenshots/chatbot.png)
+![Admin – AI description](docs/screenshots/admin-ai-description.png)
+-->
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## ✨ AI Features
 
-## Learning Laravel
+### 1. AI Shopping Assistant (chatbot)
+A chat widget on every page. Customers ask in plain English, for example *"bags under Rs 3000"* or *"do you have Cash on Delivery?"*, and get a short answer with **clickable product cards**.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+**How it works: 3 steps, and the AI never invents products**
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```mermaid
+flowchart LR
+    A[Customer message] --> B["1. UNDERSTAND<br/>Gemini → JSON filters<br/>{keywords, color, category, max_price}"]
+    B --> C["2. SEARCH<br/>Laravel Eloquent query<br/>on the MySQL products table"]
+    C --> D["3. REPLY<br/>Gemini writes 1–3 sentences<br/>using ONLY the products found"]
+    D --> E[Reply + product cards<br/>from the database]
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+- **Smart fallback:** if the customer asks for a colour that isn't in stock, the search relaxes step by step, and the assistant says honestly: *"We don't have red dresses, but here is the closest match…"*
+- **Accurate search:** word-start matching (`REGEXP '\bred'`), so "red" doesn't match "Structu**red**". Out-of-stock items are skipped.
+- **Product cards come from MySQL, not from AI text**, so names, prices and links are always real.
 
-## Contributing
+### 2. AI Product Description Generator (admin)
+A **"✨ Generate with AI"** button on the Add and Edit Product forms. It writes a 50–80 word description from the product's name, category and price.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- **Human in the loop:** the AI only fills the textarea. The admin reviews and edits the text, then saves.
+- The prompt adjusts the tone to the price (everyday value vs. premium) and forbids invented facts such as fabric percentages or care labels.
+- It asks before replacing text the admin has already written.
 
-## Code of Conduct
+### 3. "You May Also Like" Recommendations (deliberately *not* AI)
+A simple, explainable scoring system. Calling an AI API on every product page view would be slow and costly, so this uses plain scoring that runs in about 15 ms for free:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Rule | Points |
+|---|---|
+| Same category | +3 |
+| Each shared word in the name (e.g. both "Chinos") | +3 |
+| Price within 25% / 50% | +2 / +1 |
+| Featured product | +1 |
 
-## Security Vulnerabilities
+The 4 highest scores are shown, and out-of-stock items are excluded.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Security and reliability of the AI features
+| Concern | How it's handled |
+|---|---|
+| API key exposure | The key lives only in `.env`, which git ignores. All Gemini calls happen **server-side**, so the key never reaches the browser. |
+| Prompt injection ("ignore your instructions…") | The AI only produces search filters. Every field is validated and cleaned before it reaches a query, and the database decides what's shown. |
+| SQL injection | Eloquent queries with bound parameters, and search words reduced to letters and numbers. |
+| XSS | The chat widget inserts text with `textContent`, never `innerHTML`. |
+| Abuse and API cost | Rate limits: chatbot 10/min per visitor, description generator 20/min. |
+| Unauthorised use | The description endpoint sits inside the `auth` + `role:admin` route group. |
+| AI outage | `GeminiService` returns `null` on any error, so the site shows a friendly fallback and never crashes. |
+
+**Key files**
+
+| File | Purpose |
+|---|---|
+| `app/Services/GeminiService.php` | The single place that talks to the Gemini API (Laravel HTTP client) |
+| `app/Http/Controllers/ChatbotController.php` | Chatbot: understand → search → reply |
+| `resources/views/components/chatbot.blade.php` | Chat widget (`<x-chatbot />`) |
+| `app/Http/Controllers/Admin/ProductController.php` | `generateDescription()` method |
+| `resources/views/admin/products/_ai-description-button.blade.php` | "Generate with AI" button, shared by the create and edit forms |
+| `app/Services/RecommendationService.php` | "You may also like" scoring |
+
+---
+
+## 🛍️ Store Features
+
+**Customers:** browse by category · search with live suggestions · product pages with sizes · cart · checkout with **Cash on Delivery** or **eSewa** (test mode) · coupon codes · order confirmation and "My Orders" · public order tracking · wishlist · product reviews (admin-moderated) · return requests · saved addresses · blog
+
+**Admin panel:** sales dashboard with a revenue chart · products (with AI descriptions) · categories · orders and status updates · inventory and low-stock alerts · coupons · shipping methods · reviews moderation · returns · blog posts · customers · site settings (banner, store-wide discount)
+
+## 🧰 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | PHP 8.3, Laravel 13 (MVC, Eloquent ORM, Blade) |
+| Database | MySQL 8 |
+| Frontend | Blade templates, Bootstrap 5.3, Bootstrap Icons, vanilla JavaScript |
+| AI | Google Gemini API (`gemini-3.5-flash-lite`) via Laravel's HTTP client |
+| Payments | eSewa ePay v2 (test environment) with HMAC-SHA256 signature verification |
+
+## 🚀 Setup
+
+**Requirements:** PHP 8.3+, Composer, MySQL 8
+
+```bash
+git clone https://github.com/Pawan-sys-hub/Moda-Shop.git
+cd Moda-Shop
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Create an empty MySQL database, then edit `.env`:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=modashop
+DB_USERNAME=your_mysql_user
+DB_PASSWORD=your_mysql_password
+
+# Free key from https://aistudio.google.com/apikey
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Create the tables and sample data, then start the server:
+
+```bash
+php artisan migrate --seed     # tables + sample categories, products and an admin user
+php artisan storage:link       # makes uploaded product images visible
+php artisan serve              # open http://127.0.0.1:8000
+```
+
+**Admin login:** the seeder creates `admin@modashop.com`; its password is set in `database/seeders/AdminSeeder.php`. Change it after your first login. The admin panel is at `/admin/dashboard`.
+
+> The site still works without `GEMINI_API_KEY`: the AI features show a friendly "not available" message instead.
+
+## 📐 Diagrams
+
+| Use case | Data flow (DFD) | Network |
+|---|---|---|
+| ![Use case diagram](public/images/usecase.png) | ![Data flow diagram](public/images/dfd.png) | ![Network diagram](public/images/network-diagram.png) |
+
+## 🗺️ Roadmap
+- Stock checks and a database transaction at checkout
+- Restore stock when an order is cancelled
+- Forgot-password flow and login rate limiting
+- Chatbot memory for follow-up questions ("show me cheaper ones")
+- Automated feature tests for checkout and the AI endpoints
 
 ## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT

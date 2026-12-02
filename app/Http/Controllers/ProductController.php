@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\Setting;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -52,14 +53,13 @@ class ProductController extends Controller
         return view('shop.category', compact('products', 'category', 'setting'));
     }
 
-    public function show(string $slug)
+    public function show(string $slug, RecommendationService $recommendations)
     {
         $setting = Setting::getSetting();
         $product = Product::with('category')->where('slug', $slug)->firstOrFail();
-        $related = Product::where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
-            ->take(4)
-            ->get();
+
+        // "You may also like" — scored by category, shared name words and price
+        $related = $recommendations->forProduct($product);
 
         $reviews = Review::with('user')
             ->where('product_id', $product->id)
